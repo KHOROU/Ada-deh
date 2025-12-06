@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>For You</title>
+  <style>
+    /* ===== base ===== */
+    :root{
+      --bg-1:#0d1b4d;
+      --card-bg: rgba(255,255,255,0.12);
+      --accent: #ff6b9a;
+      --text:#ffffff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      background: linear-gradient(180deg,var(--bg-1), #153d8a 140%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow-x:hidden;
+    }
+
+    /* ===== layout pages ===== */
+    .page{ display:none; min-height:100vh; padding:20px; position:relative; z-index:5;}
+    .page.active{ display:flex; align-items:center; justify-content:center; }
+    .center-col{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; width:100%; }
+
+    /* header separate from card on pw page */
+    .pw-header { text-align:center; margin-bottom:12px; max-width:760px; padding: 0 12px; }
+    .pw-header h1{ font-size:1.6rem; margin:0 0 6px; color:#fff; }
+    .pw-header p{ margin:0; color:rgba(255,255,255,0.9); opacity:0.9; }
+
+    /* ===== card ===== */
+    .card{
+      width:100%;
+      max-width:420px;
+      padding:20px;
+      border-radius:14px;
+      background:var(--card-bg);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 30px rgba(2,8,32,0.35);
+      text-align:center;
+    }
+
+    label{ display:block; text-align:left; font-weight:600; margin-bottom:6px; color:#eaf6ff; }
+    input, textarea{
+      width:100%;
+      padding:12px 14px;
+      border-radius:10px;
+      border: none;
+      outline:none;
+      font-size:16px;
+      margin-bottom:8px;
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+    }
+    input::placeholder{ color: rgba(255,255,255,0.6); }
+    button{
+      appearance:none;
+      -webkit-appearance:none;
+      padding:12px 18px;
+      border-radius:10px;
+      border: none;
+      background: linear-gradient(90deg,var(--accent), #ff4f88);
+      color:white;
+      font-weight:700;
+      cursor:pointer;
+      font-size:16px;
+      min-width:120px;
+    }
+    button:active{ transform: translateY(1px); }
+
+    .muted{ color: rgba(255,255,255,0.85); font-size:0.98rem; }
+
+    .status{ margin-left:8px; font-weight:700; font-size:18px; color:#fff; }
+
+    /* typed areas */
+    #typedText, #confessText{
+      width:100%;
+      max-width:720px;
+      font-size:18px;
+      line-height:1.6;
+      color: #e6f2ff;
+      text-align:left;
+      white-space:pre-wrap;
+    }
+
+    /* love - ensure behind interactive elements */
+    .love{
+      position: fixed;
+      top:-20px;
+      pointer-events: none;
+      z-index:1;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.35));
+      opacity:0.85;
+      transform-origin:center;
+    }
+    @keyframes fall {
+      0%{ transform: translateY(-12vh) rotate(0deg) scale(0.9); opacity:0.95 }
+      100%{ transform: translateY(110vh) rotate(360deg) scale(1.1); opacity:0 }
+    }
+
+    /* small helper */
+    .error{ color:#ffcece; font-weight:600; margin-top:6px; }
+
+    /* responsive tweaks - mobile first */
+    @media(min-width:600px){
+      .card{ padding:28px; }
+      .pw-header h1{ font-size:2rem; }
+      button{ font-size:17px; padding:13px 22px; }
+      input{ font-size:17px; padding:14px; }
+      #typedText, #confessText{ font-size:19px; }
+    }
+
+    /* ensure page content above love layer */
+    .page{ z-index:6; }
+  </style>
+</head>
+<body>
+
+  <!-- LOVE LAYER (hearts created dynamically) -->
+  <!-- (hearts appended to body with class "love" and z-index low) -->
+
+  <!-- PASSWORD PAGE -->
+  <section id="passwordPage" class="page active">
+    <div class="center-col" style="gap:10px;">
+      <!-- SEPARATED HEADER TEXT -->
+      <div class="pw-header" aria-hidden="false">
+        <h1>Ada yang mau aku bilang...</h1>
+        <p class="muted">Sebelum aku bilang semua, masukin dulu makanan favorit kamu (sebagai kata sandi).</p>
+      </div>
+
+      <!-- input card -->
+      <div class="card" role="form" aria-labelledby="pw-label">
+        <label id="pw-label" for="passwordInput">Masukkan makanan favorit kamu</label>
+        <input id="passwordInput" type="password" inputmode="text" placeholder="" aria-label="password makanan favorit">
+        <div style="display:flex; gap:10px; justify-content:center; align-items:center; margin-top:8px;">
+          <button id="pwBtn" type="button">Lanjut</button>
+        </div>
+        <div id="passwordError" class="error" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PUZZLE PAGE -->
+  <section id="puzzlePage" class="page" aria-hidden="true">
+    <div class="center-col" style="gap:14px; width:100%; max-width:760px; margin:0 auto;">
+      <div class="card">
+        <h2 style="margin:0 0 8px">Sebelum lanjut...</h2>
+
+        <div style="margin-bottom:12px;">
+          <label for="answer1">1. Warna favorit aku?</label>
+          <input id="answer1" autocomplete="off" placeholder="jawaban...">
+          <div style="height:6px"></div>
+          <button onclick="checkPuzzle(1)">Cek</button>
+          <span id="status1" class="status"></span>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label for="answer2">2. Minuman favorit aku?</label>
+          <input id="answer2" autocomplete="off" placeholder="jawaban...">
+          <div style="height:6px"></div>
+          <button onclick="checkPuzzle(2)">Cek</button>
+          <span id="status2" class="status"></span>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label for="answer3">3. lagu fav aku </label>
+          <input id="answer3" inputmode="numeric" autocomplete="off" placeholder="">
+          <div style="height:6px"></div>
+          <button onclick="checkPuzzle(3)">Cek</button>
+          <span id="status3" class="status"></span>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button id="continueButton" class="hidden" onclick="goToMain()">Lanjut Baca</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN PAGE (typing preview) -->
+  <section id="mainPage" class="page">
+    <div class="center-col" style="gap:14px; width:100%; max-width:820px; margin:0 auto;">
+      <div class="card" style="text-align:left;">
+        <h2 style="margin:0 0 8px">Untuk kamu</h2>
+        <div id="typedText" aria-live="polite"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+          <button onclick="goToConfess()">Lanjut...</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFESS PAGE (typed full confession) -->
+  <section id="confessPage" class="page" aria-hidden="true">
+    <div class="center-col" style="gap:14px; width:100%; max-width:820px; margin:0 auto;">
+      <div class="card" style="text-align:left;">
+        <h2 style="margin:0 0 8px">Hi...</h2>
+        <div id="confessText" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+<script>
+/* ===== config & answers ===== */
+const PASSWORDS = ['nasgor','nasi goreng'];
+const PUZZLE_ANSWERS = {
+  1: ['hitam'],
+  2: ['americano',],
+  3: ['tarot'],
+};
+
+/* ===== helpers ===== */
+const $ = id => document.getElementById(id);
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>{
+    p.style.display = 'none';
+    p.setAttribute('aria-hidden','true');
+  });
+  const el = $(id);
+  if(el){ el.style.display = 'flex'; el.setAttribute('aria-hidden','false'); }
+}
+
+/* ===== password flow (touch friendly) ===== */
+$('pwBtn').addEventListener('click', ()=> {
+  const v = $('passwordInput').value.trim().toLowerCase();
+  if(PASSWORDS.includes(v)){
+    $('passwordError').textContent = '';
+    showPage('puzzlePage');
+  } else {
+    $('passwordError').textContent = 'Jawaban salah 😅';
+    $('passwordInput').focus();
+  }
+});
+
+/* allow Enter key to submit relevant actions */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){
+    const pwVisible = $('passwordPage').style.display !== 'none';
+    const puzzleVisible = $('puzzlePage').style.display !== 'none';
+    const mainVisible = $('mainPage').style.display !== 'none';
+
+    if(pwVisible){ $('pwBtn').click(); }
+    else if(puzzleVisible){ 
+      // if continue button visible, go next, else try check first empty input
+      if(!$('continueButton').classList.contains('hidden')) $('continueButton').click();
+      else{
+        // try to validate current filled puzzle inputs
+        if($('answer1').value.trim() === '') $('answer1').focus();
+        else if($('answer2').value.trim() === '') $('answer2').focus();
+        else if($('answer3').value.trim() === '') $('answer3').focus();
+      }
+    }
+    else if(mainVisible){ goToConfess(); }
+  }
+});
+
+/* ===== puzzle checks ===== */
+let solved = {1:false,2:false,3:false};
+function checkPuzzle(num){
+  const val = $(`answer${num}`).value.trim().toLowerCase();
+  const status = $(`status${num}`);
+  if(PUZZLE_ANSWERS[num].includes(val)){
+    status.textContent = '✔';
+    status.style.color = '#7FFFD4';
+    solved[num] = true;
+  } else {
+    status.textContent = '✖';
+    status.style.color = '#ff8484';
+    solved[num] = false;
+  }
+  if(solved[1] && solved[2] && solved[3]){
+    $('continueButton').classList.remove('hidden');
+  }
+}
+
+/* ===== main page typing ===== */
+const previewMessage = `Hi, aku mau ngomong sesuatu nih...`;
+let previewIndex = 0;
+let previewTimer = null;
+
+function startPreviewTyping(){
+  previewIndex = 0;
+  const box = $('typedText');
+  box.textContent = '';
+  if(previewTimer) clearInterval(previewTimer);
+  previewTimer = setInterval(()=>{
+    if(previewIndex >= previewMessage.length){ clearInterval(previewTimer); previewTimer = null; return; }
+    box.textContent += previewMessage.charAt(previewIndex);
+    previewIndex++;
+  }, 40);
+}
+
+function goToMain(){
+  showPage('mainPage');
+  startPreviewTyping();
+}
+
+/* ===== confess typing (full) ===== */
+const confessMessage = `Hi,aku mau ngomong sesuatu nih. Udah pengen dari kemarin sebenernya, cuma bingung mau mulai dari mana wkwk.
+
+Jadi gini,hamper 5 bulan kenal kamu tuh... entah kenapa makin kesini aku makin nyaman aja. Awalnya ya biasa, ngobrol-ngobrol doang. Eh lama-lama kok jadi kangen ya kalau lama nggak chat? Aneh emang.
+
+Kamu tuh orangnya enak banget diajak ngobrol, Jokes aku yang garing aja kamu ketawain, terus aku juga suka vibes kamu yang lucu dan gemesin gitu. Abis tu ngobrol sama kamu rasanya selalu lebih good mood aja gitu deh.
+
+Nah, aku sadar belakangan ini... aku kayaknya suka deh sama kamu. Bukan cuma suka temenan biasa, tapi lebih dari itu. Kalo kamu bales chat cepet aku seneng banget, kalo cerita-cerita gue dengerin beneran. Pokoknya kamu jadi orang yang aku pikirin terus akhir-akhir ini.
+
+aku tau ini tiba-tiba banget, dan gue ngerti kok kalo ternyata kamu nggak ngerasa hal yang sama. Gapapa, kita tetep bisa temenan kayak biasa. Tapi aku nggak mau nyesel nggak pernah jujur ke kamu.
+
+Jadi ya gitu deh, aku suka sama kamu. mau gak jadi pacar aku ?
+
+Oh iya, gue nggak maksud buat bikin lo awkward atau gimana ya.aku cuma pengen jujur aja sama perasaan aku. Apapun jawaban kamu nanti,aku tetep appreciate kok kamu udah mau baca sampe sini. Dan... semoga kita masih bisa ngobrol kayak biasa ya,.Soalnya kamu udah jadi salah satu orang yang penting buat aku.
+
+Take your time buat mikir, nggak usah buru-buru jawab. Aku tunggu kabar dari kamu heheheheh 😊😊
+`;
+
+let confessIndex = 0;
+let confessTimer = null;
+
+function typeConfess(){
+  confessIndex = 0;
+  const box = $('confessText');
+  box.textContent = '';
+  if(confessTimer) clearInterval(confessTimer);
+  confessTimer = setInterval(()=>{
+    if(confessIndex >= confessMessage.length){ clearInterval(confessTimer); confessTimer = null; return; }
+    const ch = confessMessage.charAt(confessIndex);
+    box.textContent += ch;
+    confessIndex++;
+    // auto-scroll if exceeds
+    box.scrollTop = box.scrollHeight;
+  }, 25);
+}
+
+function goToConfess(){
+  showPage('confessPage');
+  typeConfess();
+}
+
+/* ===== love rain effect (behind content) ===== */
+function spawnLove(){
+  const el = document.createElement('div');
+  el.className = 'love';
+  el.innerText = '❤';
+  el.style.left = Math.random()*100 + 'vw';
+  const size = 12 + Math.random()*36;
+  el.style.fontSize = size + 'px';
+  el.style.animationDuration = (3 + Math.random()*3)+'s';
+  el.style.zIndex = 1; // behind interactive elements
+  el.style.opacity = (0.35 + Math.random()*0.65);
+  el.style.transform = `translateY(-10vh) rotate(${Math.random()*50 - 25}deg)`;
+  el.style.pointerEvents = 'none';
+  document.body.appendChild(el);
+  // trigger animation via CSS (fall keyframes)
+  el.style.animationName = 'fall';
+  el.style.animationTimingFunction = 'linear';
+  el.style.animationFillMode = 'forwards';
+  // cleanup
+  setTimeout(()=> el.remove(), 7000);
+}
+setInterval(spawnLove, 220);
+
+/* ===== accessibility & focus improvements for mobile ===== */
+(function setMobileOptimizations(){
+  // increase tap targets, ensure input gets focus on show
+  document.addEventListener('click', (e)=>{
+    // when showing puzzle, focus first input to open keyboard
+    if(e.target && e.target.id === 'pwBtn'){
+      setTimeout(()=> $('answer1').focus(), 300);
+    }
+  });
+})();
+</script>
+</body>
+</html>
